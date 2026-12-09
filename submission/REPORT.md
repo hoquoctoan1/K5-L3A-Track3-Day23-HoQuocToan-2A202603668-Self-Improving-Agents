@@ -5,7 +5,7 @@
 | Mục | Ghi nhận |
 |---|---|
 | Mode và model thực dùng | _(điền)_ |
-| Lý do chọn ngưỡng trước val | _(điền)_ |
+| Lý do chọn ngưỡng trước val | Chốt trước khi có ứng viên (commit CP2): `min_net_gain` = 4 (b − c ≥ 4, tức ≥ +10 pp trên 40 cặp, đủ lớn so với nhiễu của 40 mẫu); `max_broken` = 2 (chấp nhận tối đa 2 bài bị làm hỏng để mức tăng ròng không che hồi quy); `max_protected_broken` = 0 và `max_critical` = 0 (cố định); `max_token_increase_pct` = 20 (lesson chỉ nối 1–3 câu vào prompt ~185 token nên tăng hợp lý < 20 %, chặn kiểu nhồi context); `require_significance` = false, `alpha` = 0,10 (40 cặp cho lực kiểm định thấp nên chỉ báo p và CI 90 %, quyết định dựa trên b − c và c). |
 | Có dùng ứng viên mẫu hoặc sửa tay không | _(điền)_ |
 
 ## Bảng từ bằng chứng
