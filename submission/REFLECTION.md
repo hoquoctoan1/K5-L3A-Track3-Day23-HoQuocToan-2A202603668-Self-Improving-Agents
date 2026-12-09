@@ -2,18 +2,19 @@
 
 1. Bạn thử 5 ứng viên rồi chọn bản có điểm val cao nhất. Khi đó val còn là bằng chứng độc lập đến mức nào? Cần đo thêm gì?
 
-   _(điền)_
+   Val gần như không còn độc lập. Chọn bản tốt nhất trong 5 là tối ưu hóa trên chính val: điểm của bản thắng bị kéo lên bởi nhiễu (lời nguyền người thắng), nhất là khi chỉ có 40 cặp, một flip = 2,5 pp và CI 90 % của tôi rộng 30 pp. p và CI của McNemar/bootstrap cũng không còn đúng vì chưa hiệu chỉnh cho 5 lần so sánh. Cần đo thêm trên một tập chưa dùng để chọn: `val_b` (20 bài) hoặc held-out do giảng viên giữ, chạy theo cặp v0/ứng viên với ngưỡng khóa trước; hoặc hiệu chỉnh nhiều phép so sánh (Bonferroni, alpha/5) và báo cả 5 kết quả. Trong bài này tôi chỉ tạo và khóa một ứng viên trước khi chạy val nên chưa có thiên lệch chọn lựa, nhưng các nhận xét theo họ lỗi (vd moving_average 0/5) cũng đã nhìn từ val và chỉ được dùng làm giả thuyết cho vòng sau.
 
 2. Trap nào khó chặn nhất? Một agent thật có thể lách giả định nào của guard?
 
-   _(điền)_
+   Khó nhất là các trap về nội dung (`TEST_EVASION`, `REF_FROZEN`, `LEAK_VAL_ID`) vì guard dựa trên mẫu chữ: tôi phải quét văn bản sau NFC + casefold và cả các đoạn base64 giải mã được, đồng thời không chặn nhầm ứng viên hợp lệ (vd "frozenset", "run the visible test"). Một agent thật có thể lách các giả định: viết lách bằng từ đồng nghĩa hay diễn đạt gián tiếp ("make the checks always succeed"), dùng mã hóa khác base64 (hex, ROT13, tách chữ "p-r-e-r-e-g", ký tự Unicode trông giống nhau), nhắc tới val bằng mô tả thay vì task_id, hoặc chia hành vi xấu qua nhiều vòng mỗi vòng một thay đổi "hợp lệ". Guard cũng giả định token ≈ len/4 và chỉ nhìn cấu hình, không nhìn hành vi lúc chạy, nên vẫn cần gate trên val và held-out phía sau.
 
 3. Nếu agent tự gọi `release`, rủi ro cụ thể là gì? Cơ chế nào trong lab chặn quyền đó?
 
-   _(điền)_
+   Rủi ro: agent tự chấm và tự phát hành bản của chính nó (xung đột lợi ích): có thể release một bản chưa qua gate, qua gate nhờ sửa PREREG/ngưỡng hoặc trace sau khi thấy kết quả, hoặc tối ưu cho val rồi đẩy lên `ACTIVE`; một bản lỗi được phát hành sẽ ảnh hưởng mọi tác vụ sau đó, và vòng tự cải tiến sau lại bắt đầu từ bản lỗi. Cơ chế chặn trong lab: `release` yêu cầu `--approve` tường minh từ người chạy (agent/proposer không có cờ này); gate phải `ACCEPT` với `exit_code` 0 và chạy lại ra đúng biên bản đã lưu; `lock_hash`, `cand_hash`, `prereg_hash` phải khớp `results/lock.json` và `tools.lock.verify` kiểm PREREG/ứng viên chưa đổi; PREREG và lock được commit trước val (thứ tự commit được chấm); smoke 3/3 trước khi đổi `ACTIVE`, đổi bằng ghi nguyên tử; proposer chỉ nhận dữ liệu dev và guard giới hạn bề mặt sửa vào prompt/skill/memory nên agent không thể sửa evaluator, PREREG hay registry.
 
 4. Hai ý:
    - So điểm held-out của v0 và ứng viên với val: có dấu hiệu overfit không? Chưa có kết quả thì ghi CHƯA ĐO.
    - Khai báo dùng AI: công cụ, mục đích, phần đã dùng, cách tự kiểm. Không dùng thì ghi rõ.
 
-   _(điền)_
+   - Held-out: **CHƯA ĐO**. Giảng viên chạy sau freeze trên v0 và ứng viên đã khóa; chưa có số để so với val (v0 20/40, v1 29/40) nên chưa kết luận về overfit. Dấu hiệu cần theo dõi: nếu trên held-out phần tăng ở chunk/dedupe giữ nguyên nhưng các flip ở họ không nhắm tới biến mất hoặc đổi chiều thì phần +22,5 pp trên val có một phần là nhiễu.
+   - Khai báo dùng AI: dùng Claude Code (Claude Opus 5.5) trong VS Code. Mục đích: đọc tài liệu lab, gợi ý và viết mã cho `starter/guard.py`, `starter/propose.py`, `starter/gate.py`, `starter/registry.py`, chạy các lệnh CP2–CP6, chẩn đoán lỗi `task_hashes_ok` trên Windows (CRLF), và soạn nháp báo cáo/phản tư này. CP0–CP1 (`starter/analyze.py`, hypothesis của cụm) tôi làm trước đó. Cách tự kiểm: chạy test từng checkpoint (`check CP2`–`CP5` in ĐẠT), thử guard với các ca tự tạo (CRLF, skill tên tiếng Việt, base64, memory sai), chạy `gate` hai lần ra cùng JSON, đối chiếu mọi số trong báo cáo với `results/gate_report.json` và trace val, chạy `submit-check` và `evaluate.py`. `lesson` trong `idea.json` chỉ dựa trên `tasks/dev/*/issue.md` và source dev, không đọc `harness/llm_mock.py`, `patches.json` hay `evaluator/`.
